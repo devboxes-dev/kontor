@@ -45,6 +45,30 @@ describe("renderInvoicePdf", () => {
     expect(Math.abs(quantityYs[0]! - quantityYs[1]!)).toBe(18);
   });
 
+  it("splits a long unbreakable description token within the description column", async () => {
+    const token = "https://example.com/" + "verylongidentifier".repeat(8);
+    const longTokenInvoice = {
+      ...invoice,
+      lines: [{ ...invoice.lines[0]!, description: token }],
+    };
+    const loading = getDocument({ data: await renderInvoicePdf(longTokenInvoice) });
+    const document = await loading.promise;
+    const items = (await (await document.getPage(1)).getTextContent()).items;
+    const descriptionItems = items.flatMap((item) =>
+      "str" in item &&
+      "transform" in item &&
+      "width" in item &&
+      item.transform[4] >= 92 &&
+      item.transform[4] < 348 &&
+      item.transform[5] < 590
+        ? [{ text: item.str, x: item.transform[4], width: item.width }]
+        : [],
+    );
+    expect(descriptionItems.map((item) => item.text).join("")).toBe(token);
+    expect(descriptionItems.every((item) => item.x + item.width <= 348)).toBe(true);
+    await loading.destroy();
+  });
+
   it("renders a reminder with the late fee", async () => {
     const reminder = { ...invoice, reminder: { level: 2 as const, lateFeeCents: 500 } };
     expect(await pdfText(await renderInvoicePdf(reminder))).toMatchSnapshot();

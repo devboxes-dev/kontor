@@ -99,6 +99,20 @@ function wrapText(value: string, font: PDFFont, size: number, maxWidth: number):
   const lines: string[] = [];
   let current = "";
   for (const word of value.split(/\s+/)) {
+    if (font.widthOfTextAtSize(word, size) > maxWidth) {
+      if (current) lines.push(current);
+      current = "";
+      for (const character of word) {
+        const candidate = current + character;
+        if (current && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+          lines.push(current);
+          current = character;
+        } else {
+          current = candidate;
+        }
+      }
+      continue;
+    }
     const candidate = current ? `${current} ${word}` : word;
     if (current && font.widthOfTextAtSize(candidate, size) > maxWidth) {
       lines.push(current);
