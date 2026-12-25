@@ -49,7 +49,12 @@ customerForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  const body: unknown = await response.json();
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    // Keep the generic message when the server returns a non-JSON error response.
+  }
   const error = typeof body === "object" && body !== null && "error" in body ? body.error : null;
   let issues: unknown[] = [];
   if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") {
