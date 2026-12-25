@@ -26,3 +26,14 @@ it("sends each new invoice once, with its PDF attached", async () => {
   const [stored] = await db.select().from(invoices);
   expect(stored!.sentAt).not.toBeNull();
 });
+
+it("sends an English email and PDF to an English-speaking customer", async () => {
+  const invoice = await createInvoice(db, { sent: false, locale: "en" });
+  const mail = fakeMail();
+  await sendInvoices(db, mail.sender);
+  expect(mail.delivered[0]).toMatchObject({
+    subject: `Your invoice ${invoice.number}`,
+    text: expect.stringContaining("Please find your invoice"),
+  });
+  expect(mail.delivered[0]!.attachments).toHaveLength(1);
+});

@@ -25,6 +25,17 @@ describe("sendReminders", () => {
     expect(mail.delivered.map((sent) => sent.subject)).toEqual([`Zahlungserinnerung zu Rechnung ${invoice.number}`]);
   });
 
+  it("sends English reminder emails and titles for English-speaking customers", async () => {
+    const invoice = await createInvoice(db, { dueOn: "2026-04-15", locale: "en" });
+    const mail = fakeMail();
+    await sendReminders(db, mail.sender, morningOf("2026-04-22"));
+    expect(mail.delivered[0]).toMatchObject({
+      subject: `Payment reminder for invoice ${invoice.number}`,
+      text: expect.stringContaining("We have not yet received payment"),
+    });
+    expect(mail.delivered[0]!.attachments).toHaveLength(1);
+  });
+
   it("sends the next reminder every seven days, with the late fee from the second on", async () => {
     await createInvoice(db, { dueOn: "2026-04-15" });
     const mail = fakeMail();

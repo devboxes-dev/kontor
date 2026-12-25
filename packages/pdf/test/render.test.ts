@@ -8,6 +8,16 @@ describe("renderInvoicePdf", () => {
     expect(await pdfText(await renderInvoicePdf(invoice))).toMatchSnapshot();
   });
 
+  it("renders an English invoice for an English-speaking customer", async () => {
+    const english = { ...invoice, customer: { ...invoice.customer, locale: "en" as const } };
+    const text = (await pdfText(await renderInvoicePdf(english))).join(" ");
+    expect(text).toContain("Invoice date");
+    expect(text).toContain("Description");
+    expect(text).toContain("Subtotal");
+    expect(text).toContain("€29.00");
+    expect(text).not.toContain("Rechnung");
+  });
+
   it("prints the country for addresses outside Germany", async () => {
     const austrian = { ...invoice, customer: { ...invoice.customer, postalCode: "1070", city: "Wien", country: "AT" } };
     expect(await pdfText(await renderInvoicePdf(austrian))).toContain("Österreich");

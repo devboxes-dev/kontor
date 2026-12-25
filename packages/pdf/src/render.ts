@@ -30,8 +30,9 @@ const right = 539;
 const columns = { position: left, description: left + 36, quantity: 360, unitPrice: 450, amount: right };
 
 export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Uint8Array> {
+  const copy = labels(invoice.customer.locale);
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${labels.invoice} ${invoice.number}`);
+  pdf.setTitle(`${copy.invoice} ${invoice.number}`);
   const page = pdf.addPage([595.28, 841.89]);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -44,44 +45,44 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Uint8A
   if (customer.country !== "DE") address.push(countries[customer.country] ?? customer.country);
   address.forEach((line, index) => text(line, left, 760 - index * 14));
 
-  const title = invoice.reminder ? labels.reminder[invoice.reminder.level] : `${labels.invoice} ${invoice.number}`;
+  const title = invoice.reminder ? copy.reminder[invoice.reminder.level] : `${copy.invoice} ${invoice.number}`;
   text(title, left, 660, bold, 16);
-  text(`${labels.invoiceDate}: ${formatDate(invoice.issuedAt)}`, left, 636);
+  text(`${copy.invoiceDate}: ${formatDate(invoice.issuedAt, invoice.customer.locale)}`, left, 636);
 
   let y = 600;
-  text(labels.position, columns.position, y, bold);
-  text(labels.description, columns.description, y, bold);
-  textRight(page, labels.quantity, columns.quantity, y, bold);
-  textRight(page, labels.unitPrice, columns.unitPrice, y, bold);
-  textRight(page, labels.amount, columns.amount, y, bold);
+  text(copy.position, columns.position, y, bold);
+  text(copy.description, columns.description, y, bold);
+  textRight(page, copy.quantity, columns.quantity, y, bold);
+  textRight(page, copy.unitPrice, columns.unitPrice, y, bold);
+  textRight(page, copy.amount, columns.amount, y, bold);
 
   invoice.lines.forEach((line, index) => {
     y -= 18;
     text(String(index + 1), columns.position, y);
     text(line.description, columns.description, y);
     textRight(page, String(line.quantity), columns.quantity, y, regular);
-    textRight(page, formatMoney(line.unitPriceCents), columns.unitPrice, y, regular);
-    textRight(page, formatMoney(line.quantity * line.unitPriceCents), columns.amount, y, regular);
+    textRight(page, formatMoney(line.unitPriceCents, invoice.customer.locale), columns.unitPrice, y, regular);
+    textRight(page, formatMoney(line.quantity * line.unitPriceCents, invoice.customer.locale), columns.amount, y, regular);
   });
 
   const totals = invoiceTotals(invoice);
   const sums: [string, number][] = [
-    [labels.net, totals.netCents],
-    [labels.vat(invoice.vatRatePercent), totals.vatCents],
+    [copy.net, totals.netCents],
+    [copy.vat(invoice.vatRatePercent), totals.vatCents],
   ];
-  if (totals.lateFeeCents > 0) sums.push([labels.lateFee, totals.lateFeeCents]);
+  if (totals.lateFeeCents > 0) sums.push([copy.lateFee, totals.lateFeeCents]);
   y -= 12;
   for (const [label, cents] of sums) {
     y -= 18;
     textRight(page, label, columns.unitPrice, y, regular);
-    textRight(page, formatMoney(cents), columns.amount, y, regular);
+    textRight(page, formatMoney(cents, invoice.customer.locale), columns.amount, y, regular);
   }
   y -= 22;
-  textRight(page, labels.total, columns.unitPrice, y, bold);
-  textRight(page, formatMoney(totals.totalCents), columns.amount, y, bold);
+  textRight(page, copy.total, columns.unitPrice, y, bold);
+  textRight(page, formatMoney(totals.totalCents, invoice.customer.locale), columns.amount, y, bold);
 
   y -= 40;
-  text(invoice.reminder ? labels.reminderText(invoice.number) : labels.paymentTerms, left, y);
+  text(invoice.reminder ? copy.reminderText(invoice.number) : copy.paymentTerms, left, y);
 
   footer.forEach((line, index) => text(line, left, 60 - index * 11, regular, 7));
 

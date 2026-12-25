@@ -15,7 +15,7 @@ export function fakeMail() {
 
 export async function createInvoice(
   db: Database,
-  { dueOn = "2026-04-15", sent = true, paid = false }: { dueOn?: string; sent?: boolean; paid?: boolean } = {},
+  { dueOn = "2026-04-15", sent = true, paid = false, locale = "de" }: { dueOn?: string; sent?: boolean; paid?: boolean; locale?: "de" | "en" } = {},
 ) {
   const [customer] = await db
     .insert(customers)
@@ -26,6 +26,7 @@ export async function createInvoice(
       postalCode: "04179",
       city: "Leipzig",
       country: "DE",
+      locale,
     })
     .returning();
   const [invoice] = await db
