@@ -34,16 +34,24 @@ async function showOpenInvoices() {
       const payment = document.createElement("button");
       payment.type = "button";
       payment.textContent = "Zahlung erfassen";
+      const paymentStatus = document.createElement("output");
       payment.addEventListener("click", async () => {
         payment.disabled = true;
-        const response = await fetch(`/api/invoices/${invoice.id}/payment`, { method: "POST" });
-        if (response.ok) {
-          await showOpenInvoices();
-        } else {
+        paymentStatus.textContent = "";
+        try {
+          const response = await fetch(`/api/invoices/${invoice.id}/payment`, { method: "POST" });
+          if (response.ok) {
+            await showOpenInvoices();
+          } else {
+            paymentStatus.textContent = "Zahlung konnte nicht erfasst werden.";
+          }
+        } catch {
+          paymentStatus.textContent = "Zahlung konnte nicht erfasst werden. Bitte erneut versuchen.";
+        } finally {
           payment.disabled = false;
         }
       });
-      row.insertCell().append(payment);
+      row.insertCell().append(payment, paymentStatus);
       return row;
     }),
   );
