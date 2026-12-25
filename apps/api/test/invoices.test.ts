@@ -79,6 +79,18 @@ describe("customers", () => {
       { path: ["postalCode"], message: "Postal codes have five digits in Germany and four in Austria" },
     ]);
   });
+
+  it("returns validation issues for each invalid customer field", async () => {
+    const response = await api.customers.$post({
+      json: { ...customer, name: "", email: "invalid", street: "", postalCode: "", city: "" },
+    });
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: { message: string } };
+    const issues = JSON.parse(body.error.message) as Array<{ path: string[] }>;
+    expect(issues.map((issue) => issue.path[0])).toEqual(
+      expect.arrayContaining(["name", "email", "street", "postalCode", "city"]),
+    );
+  });
 });
 
 describe("invoices", () => {

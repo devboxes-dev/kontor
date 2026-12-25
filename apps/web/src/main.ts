@@ -50,7 +50,7 @@ customerForm.addEventListener("submit", async (event) => {
   }
 
   const result = await response.json();
-  let issues = result.issues;
+  let issues: unknown = result.issues;
   if (!issues && typeof result.error?.message === "string") {
     try {
       issues = JSON.parse(result.error.message);
@@ -58,12 +58,22 @@ customerForm.addEventListener("submit", async (event) => {
       issues = undefined;
     }
   }
-  const issue = issues?.[0];
-  const field = issue?.path?.[0];
-  const labels: Record<string, string> = { postalCode: "PLZ" };
-  const message = field === "postalCode" && issue.message
-    ? `${labels[field]}: ${issue.message}`
-    : "Bitte die Eingaben prüfen.";
+  const labels: Record<string, string> = {
+    name: "Name",
+    email: "E-Mail",
+    street: "Straße",
+    postalCode: "PLZ",
+    city: "Ort",
+    country: "Land",
+  };
+  const messages = Array.isArray(issues)
+    ? issues.flatMap((issue: { path?: unknown; message?: unknown }) => {
+        const field = Array.isArray(issue.path) ? issue.path[0] : undefined;
+        const label = typeof field === "string" ? labels[field] : undefined;
+        return label && typeof issue.message === "string" ? [`${label}: ${issue.message}`] : [];
+      })
+    : [];
+  const message = messages.length ? messages.join("\n") : "Bitte die Eingaben prüfen.";
   customerForm.querySelector("output")!.textContent = message;
 });
 
