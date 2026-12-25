@@ -69,6 +69,28 @@ describe("customers", () => {
     const viennese = { ...customer, postalCode: "1070", city: "Wien", country: "AT" } as const;
     expect((await api.customers.$post({ json: viennese })).status).toBe(201);
   });
+
+  it("identifies a five-digit Austrian postal code as invalid", async () => {
+    const viennese = { ...customer, postalCode: "11000", city: "Wien", country: "AT" } as const;
+    const response = await api.customers.$post({ json: viennese });
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: { message: string } };
+    expect(JSON.parse(body.error.message)).toMatchObject([
+      { path: ["postalCode"], message: "Postal codes have five digits in Germany and four in Austria" },
+    ]);
+  });
+
+  it("returns validation issues for each invalid customer field", async () => {
+    const response = await api.customers.$post({
+      json: { ...customer, name: "", email: "invalid", street: "", postalCode: "", city: "" },
+    });
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: { message: string } };
+    const issues = JSON.parse(body.error.message) as Array<{ path: string[] }>;
+    expect(issues.map((issue) => issue.path[0])).toEqual(
+      expect.arrayContaining(["name", "email", "street", "postalCode", "city"]),
+    );
+  });
 });
 
 describe("invoices", () => {

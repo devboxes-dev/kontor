@@ -43,8 +43,38 @@ customerForm.addEventListener("submit", async (event) => {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(Object.fromEntries(new FormData(customerForm))),
   });
-  customerForm.querySelector("output")!.textContent = response.ok ? "Kunde angelegt." : "Bitte die Eingaben prüfen.";
-  if (response.ok) customerForm.reset();
+  if (response.ok) {
+    customerForm.querySelector("output")!.textContent = "Kunde angelegt.";
+    customerForm.reset();
+    return;
+  }
+
+  const result = await response.json();
+  let issues: unknown = result.issues;
+  if (!issues && typeof result.error?.message === "string") {
+    try {
+      issues = JSON.parse(result.error.message);
+    } catch {
+      issues = undefined;
+    }
+  }
+  const labels: Record<string, string> = {
+    name: "Name",
+    email: "E-Mail",
+    street: "Straße",
+    postalCode: "PLZ",
+    city: "Ort",
+    country: "Land",
+  };
+  const messages = Array.isArray(issues)
+    ? issues.flatMap((issue: { path?: unknown; message?: unknown }) => {
+        const field = Array.isArray(issue.path) ? issue.path[0] : undefined;
+        const label = typeof field === "string" ? labels[field] : undefined;
+        return label && typeof issue.message === "string" ? [`${label}: ${issue.message}`] : [];
+      })
+    : [];
+  const message = messages.length ? messages.join("\n") : "Bitte die Eingaben prüfen.";
+  customerForm.querySelector("output")!.textContent = message;
 });
 
 await showOpenInvoices();
