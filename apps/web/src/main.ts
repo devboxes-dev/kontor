@@ -31,6 +31,19 @@ async function showOpenInvoices() {
         row.insertCell().textContent = value;
       }
       row.insertCell().append(pdf);
+      const payment = document.createElement("button");
+      payment.type = "button";
+      payment.textContent = "Zahlung erfassen";
+      payment.addEventListener("click", async () => {
+        payment.disabled = true;
+        const response = await fetch(`/api/invoices/${invoice.id}/payment`, { method: "POST" });
+        if (response.ok) {
+          await showOpenInvoices();
+        } else {
+          payment.disabled = false;
+        }
+      });
+      row.insertCell().append(payment);
       return row;
     }),
   );
