@@ -14,3 +14,19 @@ it("gives up when the mail API does not answer in time", async () => {
   silent.closeAllConnections();
   silent.close();
 });
+
+it("accepts a mail API response that takes a little over 10 seconds", async () => {
+  const slow = createServer((_request, response) => {
+    setTimeout(() => {
+      response.writeHead(200).end();
+    }, 10_100);
+  });
+  await new Promise<void>((resolve) => slow.listen(0, "127.0.0.1", resolve));
+  const { port } = slow.address() as AddressInfo;
+  const mail = httpMailSender({ url: `http://127.0.0.1:${port}`, token: "test" });
+
+  await expect(mail.send({ to: "test@kontor.example", subject: "Test", text: "Test" })).resolves.toBeUndefined();
+
+  slow.closeAllConnections();
+  slow.close();
+}, 15_000);
