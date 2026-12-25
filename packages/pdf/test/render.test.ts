@@ -13,6 +13,16 @@ describe("renderInvoicePdf", () => {
     expect(await pdfText(await renderInvoicePdf(austrian))).toContain("Österreich");
   });
 
+  it("wraps long descriptions before the quantity and price columns", async () => {
+    const longLine = {
+      ...invoice,
+      lines: [{ ...invoice.lines[0]!, description: "Einrichtung und Datenübernahme aus dem alten Programm, inklusive Schulung vor Ort für vier Personen" }],
+    };
+    const output = (await pdfText(await renderInvoicePdf(longLine))).join(" ");
+    expect(output).toContain("Schulung vor Ort für vier Personen");
+    expect(output).toContain("1 29,00 € 29,00 €");
+  });
+
   it("renders a reminder with the late fee", async () => {
     const reminder = { ...invoice, reminder: { level: 2 as const, lateFeeCents: 500 } };
     expect(await pdfText(await renderInvoicePdf(reminder))).toMatchSnapshot();
