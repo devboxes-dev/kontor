@@ -32,6 +32,47 @@ const idParam = z.object({ id: z.uuid() });
 
 export function invoiceRoutes(db: Database) {
   return new Hono()
+    .get("/export.csv", async (c) => {
+      const rows = await db
+        .select({
+          number: invoices.number,
+          customer: customers.name,
+          issuedAt: invoices.issuedAt,
+          dueOn: invoices.dueOn,
+          vatRatePercent: invoices.vatRatePercent,
+          lineQuantity: lineItems.quantity,
+          unitPriceCents: lineItems.unitPriceCents,
+        })
+        .from(invoices)
+        .innerJoin(customers, eq(invoices.customerId, customers.id))
+        .innerJoin(lineItems, eq(lineItems.invoiceId, invoices.id))
+        .where(isNull(invoices.paidAt))
+        .orderBy(asc(invoices.dueOn));
+      const grouped = new Map<string, (typeof rows)[number][]>();
+      for (const row of rows) grouped.set(row.number, [...(grouped.get(row.number) ?? []), row]);
+      const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
+      const date = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin" });
+      const money = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const lines = [
+        ["Nummer", "Kunde", "Rechnungsdatum", "Fällig am", "Betrag"].map(cell).join(";"),
+        ...[...grouped.values()].map((items) => {
+          const invoice = items[0]!;
+          const netCents = items.reduce((sum, item) => sum + item.lineQuantity * item.unitPriceCents, 0);
+          const totalCents = netCents + Math.round((netCents * invoice.vatRatePercent) / 100);
+          return [
+            invoice.number,
+            invoice.customer,
+            date.format(invoice.issuedAt),
+            date.format(new Date(`${invoice.dueOn}T12:00:00Z`)),
+            money.format(totalCents / 100),
+          ].map(cell).join(";");
+        }),
+      ];
+      return c.body(`\uFEFF${lines.join("\r\n")}\r\n`, 200, {
+        "content-type": "text/csv; charset=utf-8; header=present",
+        "content-disposition": 'attachment; filename="offene-rechnungen.csv"',
+      });
+    })
     .get("/", zValidator("query", z.object({ status: z.literal("open").optional() })), async (c) => {
       const open = c.req.valid("query").status === "open";
       const rows = await db

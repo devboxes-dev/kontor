@@ -17,3 +17,7 @@ Each customer has a language, German or English, chosen in the customer form. In
 ## PDF
 
 `packages/pdf` renders invoices and reminders. Its tests compare the text of the PDF with snapshots in `packages/pdf/test/__snapshots__`. To look at the PDF itself, run `pnpm --filter @kontor/pdf render-fixture invoice.pdf`.
+
+## Export
+
+The back office can download open invoices as a UTF-8 CSV for German Excel. Columns are separated by semicolons; dates and amounts use German formatting. The amount is the invoice total including VAT.
