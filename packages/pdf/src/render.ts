@@ -63,7 +63,7 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Uint8A
     textRight(page, String(line.quantity), columns.quantity, y, regular);
     textRight(page, formatMoney(line.unitPriceCents), columns.unitPrice, y, regular);
     textRight(page, formatMoney(line.quantity * line.unitPriceCents), columns.amount, y, regular);
-    y -= (descriptionLines.length - 1) * 12;
+    y -= Math.max(0, descriptionLines.length - 1) * 12;
   });
 
   const totals = invoiceTotals(invoice);

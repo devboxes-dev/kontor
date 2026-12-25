@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { renderInvoicePdf } from "../src/index.ts";
 import { invoice } from "./fixtures.ts";
 import { pdfText } from "./pdf-text.ts";
@@ -21,6 +22,27 @@ describe("renderInvoicePdf", () => {
     const output = (await pdfText(await renderInvoicePdf(longLine))).join(" ");
     expect(output).toContain("Schulung vor Ort für vier Personen");
     expect(output).toContain("1 29,00 € 29,00 €");
+  });
+
+  it("keeps normal row spacing for empty descriptions", async () => {
+    const emptyLines = {
+      ...invoice,
+      lines: [
+        { ...invoice.lines[0]!, description: "" },
+        { ...invoice.lines[1]!, description: "" },
+      ],
+    };
+    const loading = getDocument({ data: await renderInvoicePdf(emptyLines) });
+    const document = await loading.promise;
+    const items = (await (await document.getPage(1)).getTextContent()).items;
+    const quantityYs = items.flatMap((item) =>
+      "str" in item && "transform" in item && ["1", "3"].includes(item.str) && item.transform[4] > 300 && item.transform[4] < 360
+        ? [item.transform[5]]
+        : [],
+    );
+    await loading.destroy();
+    expect(quantityYs).toHaveLength(2);
+    expect(Math.abs(quantityYs[0]! - quantityYs[1]!)).toBe(18);
   });
 
   it("renders a reminder with the late fee", async () => {
