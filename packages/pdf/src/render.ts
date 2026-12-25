@@ -1,4 +1,6 @@
-import { PDFDocument, type PDFFont, type PDFPage, StandardFonts, rgb } from "pdf-lib";
+import { readFile } from "node:fs/promises";
+import fontkit from "@pdf-lib/fontkit";
+import { PDFDocument, type PDFFont, type PDFPage, rgb } from "pdf-lib";
 import { countries, formatDate, formatMoney, labels } from "./locale.ts";
 import { invoiceTotals } from "./totals.ts";
 
@@ -33,8 +35,14 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Uint8A
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${labels.invoice} ${invoice.number}`);
   const page = pdf.addPage([595.28, 841.89]);
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  // Noto Sans covers characters outside WinAnsi, which the standard fonts cannot encode.
+  pdf.registerFontkit(fontkit);
+  const [regularFont, boldFont] = await Promise.all([
+    readFile(new URL("./fonts/NotoSans-Regular.ttf", import.meta.url)),
+    readFile(new URL("./fonts/NotoSans-Bold.ttf", import.meta.url)),
+  ]);
+  const regular = await pdf.embedFont(regularFont, { subset: true });
+  const bold = await pdf.embedFont(boldFont, { subset: true });
   const text = (value: string, x: number, y: number, font = regular, size = 10) =>
     page.drawText(value, { x, y, font, size, color: rgb(0.1, 0.1, 0.1) });
 
