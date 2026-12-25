@@ -10,7 +10,7 @@ export interface MailSender {
   send(mail: Mail, options?: { idempotencyKey?: string }): Promise<void>;
 }
 
-export function httpMailSender({ url, token, timeoutMs = 10_000 }: { url: string; token: string; timeoutMs?: number }) {
+export function httpMailSender({ url, token, timeoutMs = 30_000 }: { url: string; token: string; timeoutMs?: number }) {
   return {
     async send(mail, { idempotencyKey } = {}) {
       const response = await fetch(new URL("/v1/messages", url), {
