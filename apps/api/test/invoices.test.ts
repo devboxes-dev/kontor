@@ -113,6 +113,47 @@ describe("invoices", () => {
     expect((await response.json()).map((invoice) => invoice.id)).toEqual([open.id]);
   });
 
+  it("exports open invoices as German Excel-compatible CSV", async () => {
+    const paid = await createInvoice();
+    const open = await createInvoice();
+    await api.invoices[":id"].payment.$post({ param: { id: paid.id } });
+
+    const response = await api.invoices["export.csv"].$get();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/csv; charset=utf-8");
+    expect(response.headers.get("content-disposition")).toContain("offene-rechnungen.csv");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const csv = new TextDecoder().decode(bytes.slice(3));
+    expect(csv).toContain("\"Nummer\";\"Kunde\";\"Rechnungsdatum\";\"Fällig am\";\"Betrag inkl. MwSt.\"");
+    expect(csv).toContain(`\"${open.number}\";\"${customer.name}\";`);
+    expect(csv).toContain("\"34,51\"");
+    expect(csv).not.toContain(paid.number);
+  });
+
+  it("exports invoices paid in the previous Berlin calendar month with payment dates", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-01-15T12:00:00Z"));
+    const decemberPaid = await createInvoice();
+    vi.setSystemTime(new Date("2025-12-31T22:30:00Z"));
+    await api.invoices[":id"].payment.$post({ param: { id: decemberPaid.id } });
+
+    const januaryPaid = await createInvoice();
+    vi.setSystemTime(new Date("2026-01-01T00:30:00Z"));
+    await api.invoices[":id"].payment.$post({ param: { id: januaryPaid.id } });
+    vi.setSystemTime(new Date("2026-01-15T12:00:00Z"));
+
+    const response = await api.invoices["export-paid.csv"].$get();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toContain("bezahlte-rechnungen-2025-12.csv");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const csv = new TextDecoder().decode(bytes.slice(3));
+    expect(csv).toContain("\"Nummer\";\"Kunde\";\"Rechnungsdatum\";\"Fällig am\";\"Bezahlt am\";\"Betrag inkl. MwSt.\"");
+    expect(csv).toContain(`\"${decemberPaid.number}\";\"${customer.name}\";`);
+    expect(csv).toContain("\"31.12.2025\";\"34,51\"");
+    expect(csv).not.toContain(januaryPaid.number);
+  });
+
   it("lists open invoices by due date, oldest first", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-04-01T08:00:00Z"));
