@@ -33,7 +33,7 @@ export async function sendReminders(db: Database, mail: MailSender, now = new Da
       subject: `${title} zu Rechnung ${invoice.number}`,
       text: `Guten Tag,\n\nzu Rechnung ${invoice.number} konnten wir noch keine Zahlung feststellen. Die Details finden Sie im Anhang.\n\nViele Grüße\nIhr Kontor-Team`,
       attachments: [{ filename: `${title}-${invoice.number}.pdf`, content: pdf }],
-    });
+    }, { idempotencyKey: `reminder:${id}:${next.level}` });
     await db.insert(reminders).values({ invoiceId: id, level: next.level, lateFeeCents: next.lateFeeCents, sentOn: today });
     sent++;
   }

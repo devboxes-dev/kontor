@@ -1,7 +1,8 @@
-import { type Database, reminders } from "@kontor/db";
+import { type Database, invoices, reminders } from "@kontor/db";
 import { createTestDatabase } from "@kontor/db/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sendReminders } from "../src/jobs/send-reminders.ts";
+import { runWithRetries } from "../src/retry.ts";
 import { createInvoice, fakeMail } from "./helpers.ts";
 
 let db: Database;
@@ -57,6 +58,35 @@ describe("sendReminders", () => {
     await sendReminders(db, mail.sender, new Date("2026-04-22T12:00:00Z"));
 
     expect(mail.delivered).toHaveLength(1);
+  });
+
+  it("does not send a Mahnung twice when delivery succeeds but the response times out", async () => {
+    const invoice = await createInvoice(db, { dueOn: "2026-04-15" });
+    await db.insert(reminders).values({ invoiceId: invoice.id, level: 1, lateFeeCents: 0, sentOn: "2026-04-22" });
+    const delivered: string[] = [];
+    const acceptedKeys = new Set<string>();
+    let firstSend = true;
+    const mail = {
+      async send(message: { subject: string }, options?: { idempotencyKey?: string }) {
+        const key = options?.idempotencyKey;
+        if (!key || !acceptedKeys.has(key)) {
+          delivered.push(message.subject);
+          if (key) acceptedKeys.add(key);
+        }
+        if (firstSend) {
+          firstSend = false;
+          throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+        }
+      },
+    };
+
+    await runWithRetries("send-reminders", () => sendReminders(db, mail, morningOf("2026-04-29")), {
+      attempts: 2,
+      delayMs: 0,
+    });
+
+    expect(delivered).toHaveLength(1);
+    expect(delivered[0]).toBe("Mahnung zu Rechnung " + invoice.number);
   });
 
   it("moves a reminder due on a weekend to Monday", async () => {
