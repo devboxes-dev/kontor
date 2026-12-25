@@ -88,6 +88,14 @@ export function invoiceRoutes(db: Database) {
         .set({ paidAt: new Date() })
         .where(and(eq(invoices.id, c.req.valid("param").id), isNull(invoices.paidAt)))
         .returning();
-      return paid ? c.json(paid) : c.notFound();
+      if (paid) return c.json(paid);
+
+      const [invoice] = await db
+        .select({ id: invoices.id, paidAt: invoices.paidAt })
+        .from(invoices)
+        .where(eq(invoices.id, c.req.valid("param").id));
+      return invoice
+        ? c.json({ message: "Invoice is already paid" }, 409)
+        : c.notFound();
     });
 }
