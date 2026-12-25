@@ -13,12 +13,16 @@ function publicHolidays(yearText: string): Set<string> {
     [1, 1], // New Year's Day
     [1, 6], // Epiphany (some German states, Austria)
     [3, 8], // International Women's Day (Berlin, Mecklenburg-Vorpommern)
+    [3, 19], // St. Joseph's Day (several Austrian states)
     [5, 1], // Labour Day
+    [5, 4], // St. Florian's Day (Upper Austria)
     [8, 15], // Assumption Day (some German states, Austria)
     [9, 20], // World Children's Day (Thuringia)
+    [9, 24], // St. Rupert's Day (Salzburg)
     [10, 3], // German Unity Day
     [10, 26], // Austrian National Day
     [11, 1], // All Saints' Day (some German states, Austria)
+    [11, 15], // St. Leopold's Day (Lower Austria, Vienna)
     [12, 8], // Immaculate Conception (Austria)
     [12, 25], // Christmas Day
     [12, 26], // Boxing Day

@@ -85,4 +85,13 @@ describe("sendReminders", () => {
     await sendReminders(db, mail.sender, morningOf("2026-04-07"));
     expect(mail.delivered).toHaveLength(1);
   });
+
+  it("does not send a reminder on the Austrian regional holiday of St. Joseph's Day", async () => {
+    await createInvoice(db, { dueOn: "2026-03-12" });
+    const mail = fakeMail();
+
+    await sendReminders(db, mail.sender, morningOf("2026-03-19"));
+
+    expect(mail.delivered).toHaveLength(0);
+  });
 });
