@@ -70,4 +70,28 @@ describe("sendReminders", () => {
     await sendReminders(db, mail.sender, morningOf("2026-04-27"));
     expect(mail.delivered).toHaveLength(1);
   });
+
+  it("does not send a reminder on Good Friday", async () => {
+    await createInvoice(db, { dueOn: "2026-03-27" });
+    const mail = fakeMail();
+
+    await sendReminders(db, mail.sender, morningOf("2026-04-03"));
+    await sendReminders(db, mail.sender, morningOf("2026-04-04"));
+    await sendReminders(db, mail.sender, morningOf("2026-04-05"));
+    await sendReminders(db, mail.sender, morningOf("2026-04-06"));
+
+    expect(mail.delivered).toHaveLength(0);
+
+    await sendReminders(db, mail.sender, morningOf("2026-04-07"));
+    expect(mail.delivered).toHaveLength(1);
+  });
+
+  it("does not send a reminder on the Austrian regional holiday of St. Joseph's Day", async () => {
+    await createInvoice(db, { dueOn: "2026-03-12" });
+    const mail = fakeMail();
+
+    await sendReminders(db, mail.sender, morningOf("2026-03-19"));
+
+    expect(mail.delivered).toHaveLength(0);
+  });
 });
