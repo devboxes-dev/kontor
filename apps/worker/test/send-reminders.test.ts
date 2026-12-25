@@ -79,4 +79,13 @@ describe("sendReminders", () => {
 
     expect(mail.delivered).toHaveLength(0);
   });
+
+  it("does not send a reminder on Austria's December 8 public holiday", async () => {
+    await createInvoice(db, { dueOn: "2026-12-01" });
+    const mail = fakeMail();
+
+    await sendReminders(db, mail.sender, morningOf("2026-12-08"));
+
+    expect(mail.delivered).toHaveLength(0);
+  });
 });

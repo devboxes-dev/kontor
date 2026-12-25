@@ -22,7 +22,7 @@ export function isPublicHoliday(date: string): boolean {
   const fixed = new Set([
     `${year}-01-01`, `${year}-01-06`, `${year}-03-08`, `${year}-05-01`,
     `${year}-08-15`, `${year}-10-03`, `${year}-10-26`, `${year}-11-01`,
-    `${year}-12-25`, `${year}-12-26`,
+    `${year}-12-08`, `${year}-12-25`, `${year}-12-26`,
   ]);
   const easter = easterSunday(year);
   const movable = new Set([
