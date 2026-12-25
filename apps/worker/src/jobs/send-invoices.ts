@@ -10,8 +10,10 @@ export async function sendInvoices(db: Database, mail: MailSender, now = new Dat
     await mail.send(
       {
         to: invoice.customer.email,
-        subject: `Ihre Rechnung ${invoice.number}`,
-        text: `Guten Tag,\n\nim Anhang finden Sie Ihre Rechnung ${invoice.number}.\n\nViele Grüße\nIhr Kontor-Team`,
+        subject: invoice.customer.locale === "en" ? `Your invoice ${invoice.number}` : `Ihre Rechnung ${invoice.number}`,
+        text: invoice.customer.locale === "en"
+          ? `Hello,\n\nPlease find your invoice ${invoice.number} attached.\n\nKind regards\nYour Kontor team`
+          : `Guten Tag,\n\nim Anhang finden Sie Ihre Rechnung ${invoice.number}.\n\nViele Grüße\nIhr Kontor-Team`,
         attachments: [{ filename: `Rechnung-${invoice.number}.pdf`, content: await renderInvoicePdf(invoice) }],
       },
       { idempotencyKey: `invoice-${invoice.id}` },

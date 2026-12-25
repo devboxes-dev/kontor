@@ -12,7 +12,7 @@ The worker emails new invoices every 10 minutes, with the PDF attached. Each ema
 
 ## Language
 
-Each customer has a language, German or English, chosen in the customer form. Invoices, reminders and their emails use the customer's language.
+Each customer has a language, German or English, chosen in the customer form. Invoice and reminder PDFs, including their labels, dates, and amounts, and the accompanying email subject and body use the customer's language.
 
 ## PDF
 
