@@ -56,12 +56,14 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Uint8A
   textRight(page, labels.amount, columns.amount, y, bold);
 
   invoice.lines.forEach((line, index) => {
+    const descriptionLines = wrapText(line.description, regular, 10, columns.quantity - columns.description - 12);
     y -= 18;
     text(String(index + 1), columns.position, y);
-    text(line.description, columns.description, y);
+    descriptionLines.forEach((descriptionLine, lineIndex) => text(descriptionLine, columns.description, y - lineIndex * 12));
     textRight(page, String(line.quantity), columns.quantity, y, regular);
     textRight(page, formatMoney(line.unitPriceCents), columns.unitPrice, y, regular);
     textRight(page, formatMoney(line.quantity * line.unitPriceCents), columns.amount, y, regular);
+    y -= Math.max(0, descriptionLines.length - 1) * 12;
   });
 
   const totals = invoiceTotals(invoice);
@@ -91,4 +93,34 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Uint8A
 function textRight(page: PDFPage, value: string, x: number, y: number, font: PDFFont) {
   const size = 10;
   page.drawText(value, { x: x - font.widthOfTextAtSize(value, size), y, font, size, color: rgb(0.1, 0.1, 0.1) });
+}
+
+function wrapText(value: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  const lines: string[] = [];
+  let current = "";
+  for (const word of value.split(/\s+/)) {
+    if (font.widthOfTextAtSize(word, size) > maxWidth) {
+      if (current) lines.push(current);
+      current = "";
+      for (const character of word) {
+        const candidate = current + character;
+        if (current && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+          lines.push(current);
+          current = character;
+        } else {
+          current = candidate;
+        }
+      }
+      continue;
+    }
+    const candidate = current ? `${current} ${word}` : word;
+    if (current && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
 }
