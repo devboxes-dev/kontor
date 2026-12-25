@@ -15,6 +15,20 @@ const leipzigDay = new Intl.DateTimeFormat("de-DE", {
 
 const invoiceRows = document.querySelector<HTMLTableSectionElement>("#invoices")!;
 const customerForm = document.querySelector<HTMLFormElement>("#customer")!;
+const fieldLabels: Record<string, string> = {
+  name: "Name",
+  email: "E-Mail",
+  street: "Straße",
+  postalCode: "Postleitzahl",
+  city: "Ort",
+  country: "Land",
+  locale: "Sprache",
+};
+
+type ValidationResponse = {
+  success?: boolean;
+  error?: { issues?: Array<{ path?: Array<string | number>; message?: string }> };
+};
 
 async function showOpenInvoices() {
   const response = await fetch("/api/invoices?status=open");
@@ -43,8 +57,23 @@ customerForm.addEventListener("submit", async (event) => {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(Object.fromEntries(new FormData(customerForm))),
   });
-  customerForm.querySelector("output")!.textContent = response.ok ? "Kunde angelegt." : "Bitte die Eingaben prüfen.";
-  if (response.ok) customerForm.reset();
+  if (response.ok) {
+    customerForm.querySelector("output")!.textContent = "Kunde angelegt.";
+    customerForm.reset();
+    return;
+  }
+
+  const result = (await response.json().catch(() => null)) as ValidationResponse | null;
+  const issues = result?.error?.issues ?? [];
+  customerForm.querySelector("output")!.textContent = issues.length
+    ? issues
+        .map((issue) => {
+          const field = issue.path?.[0];
+          const label = typeof field === "string" ? fieldLabels[field] ?? field : "Formular";
+          return `${label}: ${issue.message ?? "Eingabe ungültig."}`;
+        })
+        .join(" ")
+    : "Bitte die Eingaben prüfen.";
 });
 
 await showOpenInvoices();

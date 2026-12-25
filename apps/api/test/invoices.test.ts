@@ -69,6 +69,24 @@ describe("customers", () => {
     const viennese = { ...customer, postalCode: "1070", city: "Wien", country: "AT" } as const;
     expect((await api.customers.$post({ json: viennese })).status).toBe(201);
   });
+
+  it("reports the postal code field and reason for an invalid Austrian postal code", async () => {
+    const response = await api.customers.$post({
+      json: { ...customer, postalCode: "10700", city: "Wien", country: "AT" },
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      error: {
+        issues: [
+          {
+            path: ["postalCode"],
+            message: "Postleitzahlen haben in Deutschland fünf und in Österreich vier Ziffern.",
+          },
+        ],
+      },
+    });
+  });
 });
 
 describe("invoices", () => {

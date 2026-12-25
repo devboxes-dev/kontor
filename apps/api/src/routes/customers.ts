@@ -17,14 +17,22 @@ const customerInput = z
   })
   .refine(({ country, postalCode }) => postalCodes[country].test(postalCode), {
     path: ["postalCode"],
-    message: "Postal codes have five digits in Germany and four in Austria",
+    message: "Postleitzahlen haben in Deutschland fünf und in Österreich vier Ziffern.",
   });
 
 export function customerRoutes(db: Database) {
   return new Hono()
     .get("/", async (c) => c.json(await db.select().from(customers).orderBy(customers.name)))
-    .post("/", zValidator("json", customerInput), async (c) => {
-      const [customer] = await db.insert(customers).values(c.req.valid("json")).returning();
-      return c.json(customer!, 201);
-    });
+    .post(
+      "/",
+      zValidator("json", customerInput, (result, c) => {
+        if (!result.success) {
+          return c.json({ success: false, error: { issues: result.error.issues } }, 400);
+        }
+      }),
+      async (c) => {
+        const [customer] = await db.insert(customers).values(c.req.valid("json")).returning();
+        return c.json(customer!, 201);
+      },
+    );
 }
