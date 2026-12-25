@@ -69,6 +69,16 @@ describe("customers", () => {
     const viennese = { ...customer, postalCode: "1070", city: "Wien", country: "AT" } as const;
     expect((await api.customers.$post({ json: viennese })).status).toBe(201);
   });
+
+  it("identifies a five-digit Austrian postal code as the invalid field", async () => {
+    const viennese = { ...customer, postalCode: "10115", city: "Wien", country: "AT" } as const;
+    const response = await api.customers.$post({ json: viennese });
+
+    expect(response.status).toBe(400);
+    const result = (await response.json()) as { error: { message: string } };
+    expect(result.error.message).toContain('"postalCode"');
+    expect(result.error.message).toContain("Postal codes have five digits in Germany and four in Austria");
+  });
 });
 
 describe("invoices", () => {

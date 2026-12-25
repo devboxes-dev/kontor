@@ -6,6 +6,7 @@ Changes that customers or support notice. Versions follow [semantic versioning](
 
 - The open invoices in the back office are sorted by due date, oldest first.
 - The customer form checks postal codes by country: five digits in Germany, four in Austria.
+- The customer form identifies the invalid field and explains validation errors.
 
 ## 1.5.0 (2026-09-16)
 

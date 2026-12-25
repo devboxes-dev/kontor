@@ -43,8 +43,50 @@ customerForm.addEventListener("submit", async (event) => {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(Object.fromEntries(new FormData(customerForm))),
   });
-  customerForm.querySelector("output")!.textContent = response.ok ? "Kunde angelegt." : "Bitte die Eingaben prüfen.";
-  if (response.ok) customerForm.reset();
+  if (response.ok) {
+    customerForm.querySelector("output")!.textContent = "Kunde angelegt.";
+    customerForm.reset();
+    return;
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    // Keep the generic message when the server returns a non-JSON error response.
+  }
+  const error = typeof body === "object" && body !== null && "error" in body ? body.error : null;
+  let issues: unknown[] = [];
+  if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") {
+    try {
+      const parsed: unknown = JSON.parse(error.message);
+      if (Array.isArray(parsed)) issues = parsed;
+    } catch {
+      // Keep the generic message for responses that don't contain serialized validation issues.
+    }
+  }
+  const issue = issues.find(
+    (item): item is { path: string[]; message: string } =>
+      typeof item === "object" &&
+      item !== null &&
+      "path" in item &&
+      Array.isArray(item.path) &&
+      "message" in item &&
+      typeof item.message === "string",
+  );
+  const fieldLabels: Record<string, string> = {
+    postalCode: "Postleitzahl",
+    name: "Name",
+    email: "E-Mail-Adresse",
+    street: "Straße",
+    city: "Ort",
+    country: "Land",
+  };
+  const field = issue?.path[0];
+  customerForm.querySelector("output")!.textContent =
+    field && fieldLabels[field] && issue
+      ? `${fieldLabels[field]}: ${issue.message}`
+      : "Bitte die Eingaben prüfen.";
 });
 
 await showOpenInvoices();
