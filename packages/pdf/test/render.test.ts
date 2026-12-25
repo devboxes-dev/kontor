@@ -8,6 +8,14 @@ describe("renderInvoicePdf", () => {
     expect(await pdfText(await renderInvoicePdf(invoice))).toMatchSnapshot();
   });
 
+  it("renders names with characters outside WinAnsi, like ř", async () => {
+    const czech = {
+      ...invoice,
+      customer: { ...invoice.customer, name: "Gärtnerei Dvořák", postalCode: "01067", city: "Dresden" },
+    };
+    expect((await pdfText(await renderInvoicePdf(czech))).join("\n")).toContain("Gärtnerei Dvořák");
+  });
+
   it("prints the country for addresses outside Germany", async () => {
     const austrian = { ...invoice, customer: { ...invoice.customer, postalCode: "1070", city: "Wien", country: "AT" } };
     expect(await pdfText(await renderInvoicePdf(austrian))).toContain("Österreich");
