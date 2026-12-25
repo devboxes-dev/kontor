@@ -113,6 +113,16 @@ describe("invoices", () => {
     expect((await response.json()).map((invoice) => invoice.id)).toEqual([open.id]);
   });
 
+  it("reports an already-paid invoice instead of not found when recording payment again", async () => {
+    const invoice = await createInvoice();
+    const firstPayment = await api.invoices[":id"].payment.$post({ param: { id: invoice.id } });
+    expect(firstPayment.status).toBe(200);
+
+    const secondPayment = await api.invoices[":id"].payment.$post({ param: { id: invoice.id } });
+    expect(secondPayment.status).toBe(409);
+    expect(await secondPayment.json()).toEqual({ message: "Invoice is already paid" });
+  });
+
   it("lists open invoices by due date, oldest first", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-04-01T08:00:00Z"));
