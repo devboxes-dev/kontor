@@ -34,6 +34,13 @@ pnpm --filter @kontor/api dev    # http://localhost:3000
 pnpm --filter @kontor/web dev    # http://localhost:5173, proxies /api to the API
 ```
 
+## Running the API in a container
+
+```sh
+docker build -t kontor-api .
+docker run --rm -p 3000:3000 -e DATABASE_URL=postgres://kontor:kontor@host:5432/kontor kontor-api
+```
+
 The worker also needs the mail API:
 
 ```sh
