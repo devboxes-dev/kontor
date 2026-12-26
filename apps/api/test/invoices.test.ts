@@ -103,6 +103,24 @@ describe("invoices", () => {
     expect(response.status).toBe(400);
   });
 
+  it("records a payment once and answers conflict when the invoice is already paid", async () => {
+    const invoice = await createInvoice();
+
+    const first = await api.invoices[":id"].payment.$post({ param: { id: invoice.id } });
+    expect(first.status).toBe(200);
+
+    const second = await api.invoices[":id"].payment.$post({ param: { id: invoice.id } });
+    expect(second.status).toBe(409);
+    expect(await second.json()).toMatchObject({ error: expect.stringContaining("already paid") });
+  });
+
+  it("answers not found when paying an invoice that does not exist", async () => {
+    const response = await api.invoices[":id"].payment.$post({
+      param: { id: crypto.randomUUID() },
+    });
+    expect(response.status).toBe(404);
+  });
+
   it("lists only unpaid invoices as open", async () => {
     const paid = await createInvoice();
     const open = await createInvoice();

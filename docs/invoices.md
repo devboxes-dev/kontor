@@ -6,6 +6,10 @@
 - The invoice date is the day in Leipzig when the invoice was created. Payment is due 14 days later.
 - VAT is 19 %, rounded once on the net total.
 
+## Payment
+
+`POST /invoices/:id/payment` records a payment and stamps the invoice as paid. The bank import calls it; when the invoice is already paid it answers `409 Conflict` instead of `404`, so a repeated import is not mistaken for a lost invoice. An invoice that does not exist still answers `404`.
+
 ## Sending
 
 The worker emails new invoices every 10 minutes, with the PDF attached. Each email carries the idempotency key `invoice-<id>`, so the mail API delivers it only once, even when the job runs again after a failure.
