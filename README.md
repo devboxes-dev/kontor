@@ -42,4 +42,15 @@ MAIL_API_URL=https://mail.example MAIL_API_TOKEN=... pnpm --filter @kontor/worke
 
 To change the database, edit `packages/db/src/schema.ts` and run `pnpm --filter @kontor/db generate`.
 
+## Running the API with Docker
+
+Build the API image from the repository root:
+
+```sh
+docker build -t kontor-api .
+docker run -p 3000:3000 \
+  -e DATABASE_URL=postgres://kontor:kontor@your-database-host:5432/kontor \
+  kontor-api
+```
+
 Read [docs/contributing.md](docs/contributing.md) before you open a pull request.
