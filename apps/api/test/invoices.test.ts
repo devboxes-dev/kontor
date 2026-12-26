@@ -53,6 +53,9 @@ describe("customers", () => {
   it("rejects a customer without a valid email address", async () => {
     const response = await api.customers.$post({ json: { ...customer, email: "buchhaltung" } });
     expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      message: "Bitte die Eingaben prüfen. E-Mail: ist keine gültige E-Mail-Adresse.",
+    });
   });
 
   it("rejects a customer without a valid postal code", async () => {
@@ -63,6 +66,15 @@ describe("customers", () => {
   it("rejects a German postal code with four digits", async () => {
     const response = await api.customers.$post({ json: { ...customer, postalCode: "4179" } });
     expect(response.status).toBe(400);
+  });
+
+  it("says which field is wrong and why", async () => {
+    const viennese = { ...customer, postalCode: "10701", city: "Wien", country: "AT" } as const;
+    const response = await api.customers.$post({ json: viennese });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      message: "Bitte die Eingaben prüfen. PLZ: hat in Deutschland fünf und in Österreich vier Stellen.",
+    });
   });
 
   it("accepts an Austrian postal code with four digits", async () => {

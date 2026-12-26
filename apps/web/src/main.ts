@@ -43,8 +43,14 @@ customerForm.addEventListener("submit", async (event) => {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(Object.fromEntries(new FormData(customerForm))),
   });
-  customerForm.querySelector("output")!.textContent = response.ok ? "Kunde angelegt." : "Bitte die Eingaben prüfen.";
-  if (response.ok) customerForm.reset();
+  const output = customerForm.querySelector("output")!;
+  if (response.ok) {
+    output.textContent = "Kunde angelegt.";
+    customerForm.reset();
+  } else {
+    const { message } = (await response.json()) as { message?: string };
+    output.textContent = message ?? "Bitte die Eingaben prüfen.";
+  }
 });
 
 await showOpenInvoices();
