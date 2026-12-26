@@ -40,6 +40,15 @@ The worker also needs the mail API:
 MAIL_API_URL=https://mail.example MAIL_API_TOKEN=... pnpm --filter @kontor/worker start
 ```
 
+## Docker
+
+The API image contains only the production dependencies and runs as the non-root `node` user:
+
+```sh
+docker build -t kontor-api .
+docker run --rm -p 3000:3000 -e DATABASE_URL=postgres://kontor:kontor@localhost:5432/kontor kontor-api
+```
+
 To change the database, edit `packages/db/src/schema.ts` and run `pnpm --filter @kontor/db generate`.
 
 Read [docs/contributing.md](docs/contributing.md) before you open a pull request.
