@@ -6,6 +6,10 @@
 - The invoice date is the day in Leipzig when the invoice was created. Payment is due 14 days later.
 - VAT is 19 %, rounded once on the net total.
 
+## Payments
+
+Recording a payment for an invoice that is already paid answers `409 Conflict` with `{ "error": "Invoice is already paid" }`. Recording a payment for an invoice that does not exist answers `404`.
+
 ## Sending
 
 The worker emails new invoices every 10 minutes, with the PDF attached. Each email carries the idempotency key `invoice-<id>`, so the mail API delivers it only once, even when the job runs again after a failure.

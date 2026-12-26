@@ -83,11 +83,14 @@ export function invoiceRoutes(db: Database) {
       });
     })
     .post("/:id/payment", zValidator("param", idParam), async (c) => {
+      const id = c.req.valid("param").id;
       const [paid] = await db
         .update(invoices)
         .set({ paidAt: new Date() })
-        .where(and(eq(invoices.id, c.req.valid("param").id), isNull(invoices.paidAt)))
+        .where(and(eq(invoices.id, id), isNull(invoices.paidAt)))
         .returning();
-      return paid ? c.json(paid) : c.notFound();
+      if (paid) return c.json(paid);
+      const [invoice] = await db.select({ id: invoices.id }).from(invoices).where(eq(invoices.id, id));
+      return invoice ? c.json({ error: "Invoice is already paid" }, 409) : c.notFound();
     });
 }

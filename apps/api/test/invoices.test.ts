@@ -124,4 +124,18 @@ describe("invoices", () => {
     if (response.status !== 200) throw new Error(await response.text());
     expect((await response.json()).map((invoice) => invoice.id)).toEqual([older.id, newer.id]);
   });
+
+  it("reports an invoice that is already paid", async () => {
+    const invoice = await createInvoice();
+    expect((await api.invoices[":id"].payment.$post({ param: { id: invoice.id } })).status).toBe(200);
+
+    const response = await api.invoices[":id"].payment.$post({ param: { id: invoice.id } });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "Invoice is already paid" });
+  });
+
+  it("answers 404 when recording a payment for an unknown invoice", async () => {
+    const response = await api.invoices[":id"].payment.$post({ param: { id: crypto.randomUUID() } });
+    expect(response.status).toBe(404);
+  });
 });
