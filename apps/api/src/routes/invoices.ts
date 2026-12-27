@@ -9,7 +9,7 @@ import {
   lineItems,
 } from "@kontor/db";
 import { renderInvoicePdf } from "@kontor/pdf";
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { asc, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -83,11 +83,15 @@ export function invoiceRoutes(db: Database) {
       });
     })
     .post("/:id/payment", zValidator("param", idParam), async (c) => {
-      const [paid] = await db
-        .update(invoices)
-        .set({ paidAt: new Date() })
-        .where(and(eq(invoices.id, c.req.valid("param").id), isNull(invoices.paidAt)))
-        .returning();
-      return paid ? c.json(paid) : c.notFound();
+      const id = c.req.valid("param").id;
+      const [invoice] = await db
+        .select({ paidAt: invoices.paidAt })
+        .from(invoices)
+        .where(eq(invoices.id, id))
+        .limit(1);
+      if (!invoice) return c.notFound();
+      if (invoice.paidAt) return c.json({ error: "invoice is already paid" }, 409);
+      const [paid] = await db.update(invoices).set({ paidAt: new Date() }).where(eq(invoices.id, id)).returning();
+      return paid ? c.json(paid) : c.json({ error: "invoice is already paid" }, 409);
     });
 }

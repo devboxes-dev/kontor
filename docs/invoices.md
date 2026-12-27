@@ -10,6 +10,10 @@
 
 The worker emails new invoices every 10 minutes, with the PDF attached. Each email carries the idempotency key `invoice-<id>`, so the mail API delivers it only once, even when the job runs again after a failure.
 
+## Payments
+
+The back office records a payment with `POST /invoices/:id/payment`. Recording a payment for an invoice that is already paid answers 409 "invoice is already paid", so bank imports can tell a duplicate apart from an invoice that does not exist, which answers 404.
+
 ## Language
 
 Each customer has a language, German or English, chosen in the customer form. Invoices, reminders and their emails use the customer's language.
