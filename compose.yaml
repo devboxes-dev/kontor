@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kontor
+      POSTGRES_PASSWORD: kontor
+      POSTGRES_DB: kontor
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kontor"]
+      interval: 2s
+      retries: 30
+  migrate:
+    build: .
+    command: ["node", "packages/db/src/migrate.ts"]
+    environment:
+      DATABASE_URL: postgres://kontor:kontor@db:5432/kontor
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgres://kontor:kontor@db:5432/kontor
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
