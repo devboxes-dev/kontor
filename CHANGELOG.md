@@ -4,6 +4,7 @@ Changes that customers or support notice. Versions follow [semantic versioning](
 
 ## Unreleased
 
+- Fixed: invoices, reminders and their emails were always in German. They now use the language chosen in the customer form.
 - The open invoices in the back office are sorted by due date, oldest first.
 - The customer form checks postal codes by country: five digits in Germany, four in Austria.
 

@@ -15,9 +15,19 @@ export function fakeMail() {
 
 export async function createInvoice(
   db: Database,
-  { dueOn = "2026-04-15", sent = true, paid = false }: { dueOn?: string; sent?: boolean; paid?: boolean } = {},
+  {
+    dueOn = "2026-04-15",
+    sent = true,
+    paid = false,
+    customer = {},
+  }: {
+    dueOn?: string;
+    sent?: boolean;
+    paid?: boolean;
+    customer?: Partial<typeof customers.$inferInsert>;
+  } = {},
 ) {
-  const [customer] = await db
+  const [created] = await db
     .insert(customers)
     .values({
       name: "Gärtnerei Lindenau GmbH",
@@ -26,12 +36,13 @@ export async function createInvoice(
       postalCode: "04179",
       city: "Leipzig",
       country: "DE",
+      ...customer,
     })
     .returning();
   const [invoice] = await db
     .insert(invoices)
     .values({
-      customerId: customer!.id,
+      customerId: created!.id,
       issuedAt: new Date("2026-03-31T22:15:00Z"),
       dueOn,
       sentAt: sent ? new Date("2026-04-01T08:00:00Z") : null,
