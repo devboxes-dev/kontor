@@ -1,4 +1,4 @@
-import { addDays, type Database, findInvoice, invoices, leipzigDate, reminders } from "@kontor/db";
+import { addDays, customers, type Database, findInvoice, invoices, isPublicHoliday, leipzigDate, reminders } from "@kontor/db";
 import { labels, renderInvoicePdf } from "@kontor/pdf";
 import { and, count, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import type { MailSender } from "../mail.ts";
@@ -14,16 +14,17 @@ export async function sendReminders(db: Database, mail: MailSender, now = new Da
   if (isWeekend(today)) return { sent: 0 };
 
   const overdue = await db
-    .select({ id: invoices.id, dueOn: invoices.dueOn, reminded: count(reminders.id) })
+    .select({ id: invoices.id, dueOn: invoices.dueOn, country: customers.country, reminded: count(reminders.id) })
     .from(invoices)
+    .innerJoin(customers, eq(invoices.customerId, customers.id))
     .leftJoin(reminders, eq(reminders.invoiceId, invoices.id))
     .where(and(isNotNull(invoices.sentAt), isNull(invoices.paidAt), lt(invoices.dueOn, today)))
-    .groupBy(invoices.id);
+    .groupBy(invoices.id, customers.id);
 
   let sent = 0;
-  for (const { id, dueOn, reminded } of overdue) {
+  for (const { id, dueOn, country, reminded } of overdue) {
     const next = reminderLevels[reminded];
-    if (!next || addDays(dueOn, next.daysOverdue) > today) continue;
+    if (!next || addDays(dueOn, next.daysOverdue) > today || isPublicHoliday(today, country)) continue;
 
     const invoice = (await findInvoice(db, id))!;
     const title = labels.reminder[next.level];

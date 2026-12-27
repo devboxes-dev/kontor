@@ -15,17 +15,23 @@ export function fakeMail() {
 
 export async function createInvoice(
   db: Database,
-  { dueOn = "2026-04-15", sent = true, paid = false }: { dueOn?: string; sent?: boolean; paid?: boolean } = {},
+  {
+    dueOn = "2026-04-15",
+    sent = true,
+    paid = false,
+    country = "DE",
+    email = "buchhaltung@gaertnerei-lindenau.example",
+  }: { dueOn?: string; sent?: boolean; paid?: boolean; country?: "DE" | "AT"; email?: string } = {},
 ) {
   const [customer] = await db
     .insert(customers)
     .values({
       name: "Gärtnerei Lindenau GmbH",
-      email: "buchhaltung@gaertnerei-lindenau.example",
+      email,
       street: "Saalfelder Straße 9",
       postalCode: "04179",
       city: "Leipzig",
-      country: "DE",
+      country,
     })
     .returning();
   const [invoice] = await db
