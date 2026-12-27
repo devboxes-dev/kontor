@@ -12,7 +12,9 @@ The reminder job runs every day at 06:00 Leipzig time. For each overdue invoice 
 | 2 | 14 days after the due date | Mahnung | 5,00 € |
 | 3 | 21 days after the due date | Letzte Mahnung | 5,00 € |
 
-Since 1.5.0 the job sends nothing on Saturdays and Sundays. A reminder that falls on a weekend goes out the following Monday. Customers told support that reminders on a weekend felt pushy, and many pay on Friday by bank transfer, which only arrives on Monday. Public holidays are not taken into account.
+Since 1.5.0 the job sends nothing on Saturdays and Sundays, and it also skips a customer's public holidays. A reminder that falls on a weekend or a holiday goes out the next working day. Customers told support that reminders on a weekend felt pushy, and many pay on Friday by bank transfer, which only arrives on Monday.
+
+Customers live in every German state and in Austria, and the customer record holds no state, so a day counts as a holiday when it is a public holiday in at least one state of the customer's country — the only rule under which nobody is reminded on their own day off. For a German customer that is the nationwide holidays plus the state holidays like Fronleichnam, Allerheiligen and Buß- und Bettag; for an Austrian customer it is the Austrian holiday calendar. Days that are off in a single town, like the Augsburger Friedensfest, do not count.
 
 ## What the customer gets
 

@@ -6,6 +6,7 @@ Changes that customers or support notice. Versions follow [semantic versioning](
 
 - The open invoices in the back office are sorted by due date, oldest first.
 - The customer form checks postal codes by country: five digits in Germany, four in Austria.
+- Reminders skip public holidays and go out on the next working day. A day counts as a holiday when at least one state of the customer's country keeps it, so nobody is reminded on their own day off.
 
 ## 1.5.0 (2026-09-16)
 

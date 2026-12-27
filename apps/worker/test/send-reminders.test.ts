@@ -70,4 +70,48 @@ describe("sendReminders", () => {
     await sendReminders(db, mail.sender, morningOf("2026-04-27"));
     expect(mail.delivered).toHaveLength(1);
   });
+
+  it("sends nothing on a German public holiday and reminds on the next working day", async () => {
+    // The reminder falls on Karfreitag 2027, a holiday in every German state.
+    await createInvoice(db, { dueOn: "2027-03-19" });
+    const mail = fakeMail();
+
+    await sendReminders(db, mail.sender, morningOf("2027-03-26"));
+    expect(mail.delivered).toHaveLength(0);
+
+    // Ostermontag is a holiday too, so it goes out on the Tuesday.
+    await sendReminders(db, mail.sender, morningOf("2027-03-29"));
+    expect(mail.delivered).toHaveLength(0);
+
+    await sendReminders(db, mail.sender, morningOf("2027-03-30"));
+    expect(mail.delivered).toHaveLength(1);
+  });
+
+  it("skips a holiday that one German state keeps, because the customer record holds no state", async () => {
+    // Buß- und Bettag 2026 is a holiday only in Saxony, where Kontor sits.
+    await createInvoice(db, { dueOn: "2026-11-11" });
+    const mail = fakeMail();
+
+    await sendReminders(db, mail.sender, morningOf("2026-11-18"));
+    expect(mail.delivered).toHaveLength(0);
+
+    await sendReminders(db, mail.sender, morningOf("2026-11-19"));
+    expect(mail.delivered).toHaveLength(1);
+  });
+
+  it("skips an Austrian holiday for an Austrian customer, not for a German one", async () => {
+    // Nationalfeiertag 2026 is a holiday in Austria, a working day in Germany.
+    await createInvoice(db, { dueOn: "2026-10-19", country: "AT", email: "wien@example" });
+    await createInvoice(db, { dueOn: "2026-10-19" });
+    const mail = fakeMail();
+
+    await sendReminders(db, mail.sender, morningOf("2026-10-26"));
+    expect(mail.delivered.map((sent) => sent.to)).toEqual(["buchhaltung@gaertnerei-lindenau.example"]);
+
+    await sendReminders(db, mail.sender, morningOf("2026-10-27"));
+    expect(mail.delivered.map((sent) => sent.to)).toEqual([
+      "buchhaltung@gaertnerei-lindenau.example",
+      "wien@example",
+    ]);
+  });
 });
