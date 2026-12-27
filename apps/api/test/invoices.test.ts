@@ -124,4 +124,40 @@ describe("invoices", () => {
     if (response.status !== 200) throw new Error(await response.text());
     expect((await response.json()).map((invoice) => invoice.id)).toEqual([older.id, newer.id]);
   });
+
+  it("downloads the open invoices as a CSV that opens in a German Excel", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-04-01T08:00:00Z"));
+    const invoice = await createInvoice();
+    const paid = await createInvoice();
+    await api.invoices[":id"].payment.$post({ param: { id: paid.id } });
+
+    const response = await api.invoices["open.csv"].$get();
+    if (response.status !== 200) throw new Error(await response.text());
+    expect(response.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(response.headers.get("content-disposition")).toBe(
+      'attachment; filename="offene-rechnungen-2026-04-01.csv"',
+    );
+
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(new TextDecoder().decode(bytes.subarray(3))).toBe(
+      "Nummer;Kunde;Rechnungsdatum;Fällig am;Betrag\r\n" +
+        `${invoice.number};Gärtnerei Lindenau GmbH;01.04.2026;15.04.2026;34,51\r\n`,
+    );
+  });
+
+  it("quotes a CSV field that contains a semicolon", async () => {
+    const created = await api.customers.$post({ json: { ...customer, name: 'Saat & Ernte; "Bioland" e.V.' } });
+    if (created.status !== 201) throw new Error(await created.text());
+    const { id: customerId } = await created.json();
+    const response = await api.invoices.$post({
+      json: { customerId, lines: [{ description: "Saatgut", quantity: 2, unitPriceCents: 1500 }] },
+    });
+    if (response.status !== 201) throw new Error(await response.text());
+    const invoice = await response.json();
+
+    const csv = await api.invoices["open.csv"].$get().then((response) => response.text());
+    expect(csv).toContain(`${invoice.number};"Saat & Ernte; ""Bioland"" e.V.";`);
+  });
 });

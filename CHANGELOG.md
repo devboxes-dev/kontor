@@ -4,6 +4,7 @@ Changes that customers or support notice. Versions follow [semantic versioning](
 
 ## Unreleased
 
+- The open invoices download as a CSV next to the list in the back office: number, customer, invoice date, due date and gross amount. The file opens in a German Excel — semicolons, comma decimals, a UTF-8 BOM.
 - The open invoices in the back office are sorted by due date, oldest first.
 - The customer form checks postal codes by country: five digits in Germany, four in Austria.
 

@@ -14,6 +14,10 @@ The worker emails new invoices every 10 minutes, with the PDF attached. Each ema
 
 Each customer has a language, German or English, chosen in the customer form. Invoices, reminders and their emails use the customer's language.
 
+## CSV export
+
+`GET /invoices/open.csv` downloads the open invoices, sorted by due date, oldest first. The back office links to it next to the open invoices. The file is a semicolon-separated CSV for a German Excel: a UTF-8 BOM, dates as `DD.MM.YYYY` and amounts with comma decimals. The amount is the gross total — the net sum plus VAT rounded once on it, as on the invoice PDF.
+
 ## PDF
 
 `packages/pdf` renders invoices and reminders. Its tests compare the text of the PDF with snapshots in `packages/pdf/test/__snapshots__`. To look at the PDF itself, run `pnpm --filter @kontor/pdf render-fixture invoice.pdf`.
