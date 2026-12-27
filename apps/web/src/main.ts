@@ -30,7 +30,18 @@ async function showOpenInvoices() {
       for (const value of [invoice.number, invoice.customer, issuedOn, dueOn]) {
         row.insertCell().textContent = value;
       }
-      row.insertCell().append(pdf);
+      const paid = document.createElement("button");
+      paid.textContent = "Zahlung gebucht";
+      paid.addEventListener("click", async () => {
+        paid.disabled = true;
+        const payment = await fetch(`/api/invoices/${invoice.id}/payment`, { method: "POST" });
+        if (payment.ok) {
+          row.remove();
+        } else {
+          paid.disabled = false;
+        }
+      });
+      row.insertCell().append(pdf, paid);
       return row;
     }),
   );

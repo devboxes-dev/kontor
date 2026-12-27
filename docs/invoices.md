@@ -6,6 +6,10 @@
 - The invoice date is the day in Leipzig when the invoice was created. Payment is due 14 days later.
 - VAT is 19 %, rounded once on the net total.
 
+## Payments
+
+The back office records a payment with the "Zahlung gebucht" button next to each open invoice. A paid invoice leaves the open list and gets no more reminders.
+
 ## Sending
 
 The worker emails new invoices every 10 minutes, with the PDF attached. Each email carries the idempotency key `invoice-<id>`, so the mail API delivers it only once, even when the job runs again after a failure.
