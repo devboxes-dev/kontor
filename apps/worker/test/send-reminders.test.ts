@@ -70,4 +70,17 @@ describe("sendReminders", () => {
     await sendReminders(db, mail.sender, morningOf("2026-04-27"));
     expect(mail.delivered).toHaveLength(1);
   });
+
+  it("sends the reminder in the customer's language", async () => {
+    const invoice = await createInvoice(db, { dueOn: "2026-04-15", customer: { locale: "en" } });
+    const mail = fakeMail();
+
+    await sendReminders(db, mail.sender, morningOf("2026-04-22"));
+
+    expect(mail.delivered[0]).toMatchObject({
+      subject: `Payment reminder for invoice ${invoice.number}`,
+      attachments: [{ filename: `Payment reminder-${invoice.number}.pdf` }],
+    });
+    expect(mail.delivered[0]!.text).toContain(`invoice ${invoice.number}`);
+  });
 });
