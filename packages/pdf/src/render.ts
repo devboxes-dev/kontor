@@ -28,6 +28,8 @@ const footer = [
 const left = 56;
 const right = 539;
 const columns = { position: left, description: left + 36, quantity: 360, unitPrice: 450, amount: right };
+// The description ends 24 pt before the quantity column so it never touches the numbers.
+const descriptionWidth = columns.quantity - 24 - columns.description;
 
 export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
@@ -56,12 +58,17 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Uint8A
   textRight(page, labels.amount, columns.amount, y, bold);
 
   invoice.lines.forEach((line, index) => {
+    const description = wrapText(line.description, regular, descriptionWidth);
     y -= 18;
     text(String(index + 1), columns.position, y);
-    text(line.description, columns.description, y);
+    text(description[0] ?? "", columns.description, y);
     textRight(page, String(line.quantity), columns.quantity, y, regular);
     textRight(page, formatMoney(line.unitPriceCents), columns.unitPrice, y, regular);
     textRight(page, formatMoney(line.quantity * line.unitPriceCents), columns.amount, y, regular);
+    for (const rest of description.slice(1)) {
+      y -= 12;
+      text(rest, columns.description, y);
+    }
   });
 
   const totals = invoiceTotals(invoice);
@@ -86,6 +93,22 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Uint8A
   footer.forEach((line, index) => text(line, left, 60 - index * 11, regular, 7));
 
   return pdf.save();
+}
+
+function wrapText(value: string, font: PDFFont, width: number, size = 10): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of value.split(" ")) {
+    const candidate = line === "" ? word : `${line} ${word}`;
+    if (line !== "" && font.widthOfTextAtSize(candidate, size) > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line !== "") lines.push(line);
+  return lines;
 }
 
 function textRight(page: PDFPage, value: string, x: number, y: number, font: PDFFont) {
