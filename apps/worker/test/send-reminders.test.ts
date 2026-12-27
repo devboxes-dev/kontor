@@ -2,6 +2,7 @@ import { type Database, reminders } from "@kontor/db";
 import { createTestDatabase } from "@kontor/db/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sendReminders } from "../src/jobs/send-reminders.ts";
+import type { Mail, MailSender } from "../src/mail.ts";
 import { createInvoice, fakeMail } from "./helpers.ts";
 
 let db: Database;
@@ -57,6 +58,28 @@ describe("sendReminders", () => {
     await sendReminders(db, mail.sender, new Date("2026-04-22T12:00:00Z"));
 
     expect(mail.delivered).toHaveLength(1);
+  });
+
+  it("does not deliver a reminder twice when the mail call times out after delivering it", async () => {
+    await createInvoice(db, { dueOn: "2026-04-15" });
+
+    // Behaves like the mail API did on 27 December: the message is delivered, but the
+    // request times out, so the worker retries the job without knowing it went out.
+    const delivered: Mail[] = [];
+    const keys = new Set<string>();
+    const sender: MailSender = {
+      async send(mail, { idempotencyKey } = {}) {
+        if (idempotencyKey && keys.has(idempotencyKey)) return;
+        if (idempotencyKey) keys.add(idempotencyKey);
+        delivered.push(mail);
+        throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+      },
+    };
+
+    await expect(sendReminders(db, sender, morningOf("2026-04-22"))).rejects.toThrow(/timeout/);
+    await sendReminders(db, sender, morningOf("2026-04-22"));
+
+    expect(delivered).toHaveLength(1);
   });
 
   it("moves a reminder due on a weekend to Monday", async () => {

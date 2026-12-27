@@ -20,4 +20,4 @@ An email to the customer's address with the reminder as a PDF attachment. The su
 
 ## Failures
 
-The worker gives up on a mail API call after 10 seconds. When the job fails, the worker runs it again 15 minutes later, up to three attempts in total. Reminders that the job already recorded are not sent again.
+The worker gives up on a mail API call after 10 seconds. When the job fails, the worker runs it again 15 minutes later, up to three attempts in total. Each reminder email carries the idempotency key `reminder-<invoice id>-<level>`, so the mail API delivers it only once even when a retry runs the job again after it already sent it. Reminders that the job already recorded are not sent again.
