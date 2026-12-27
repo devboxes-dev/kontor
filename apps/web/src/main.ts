@@ -16,6 +16,16 @@ const leipzigDay = new Intl.DateTimeFormat("de-DE", {
 const invoiceRows = document.querySelector<HTMLTableSectionElement>("#invoices")!;
 const customerForm = document.querySelector<HTMLFormElement>("#customer")!;
 
+const fieldNames: Record<string, string> = {
+  name: "Name",
+  email: "E-Mail",
+  street: "Straße",
+  postalCode: "PLZ",
+  city: "Ort",
+  country: "Land",
+  locale: "Sprache",
+};
+
 async function showOpenInvoices() {
   const response = await fetch("/api/invoices?status=open");
   const invoices: OpenInvoice[] = await response.json();
@@ -43,8 +53,22 @@ customerForm.addEventListener("submit", async (event) => {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(Object.fromEntries(new FormData(customerForm))),
   });
-  customerForm.querySelector("output")!.textContent = response.ok ? "Kunde angelegt." : "Bitte die Eingaben prüfen.";
-  if (response.ok) customerForm.reset();
+  const output = customerForm.querySelector("output")!;
+  if (response.ok) {
+    output.textContent = "Kunde angelegt.";
+    customerForm.reset();
+    return;
+  }
+  const body: unknown = await response.json().catch(() => undefined);
+  const errors =
+    body && typeof body === "object" && "errors" in body ? (body as { errors: unknown }).errors : undefined;
+  const problems =
+    errors && typeof errors === "object"
+      ? Object.entries(errors)
+          .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+          .map(([field, message]) => `${fieldNames[field] ?? field}: ${message}`)
+      : [];
+  output.textContent = problems.join("\n") || "Bitte die Eingaben prüfen.";
 });
 
 await showOpenInvoices();
