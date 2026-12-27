@@ -103,6 +103,21 @@ describe("invoices", () => {
     expect(response.status).toBe(400);
   });
 
+  it("answers 409 when a payment is recorded for an invoice that is already paid", async () => {
+    const invoice = await createInvoice();
+    expect((await api.invoices[":id"].payment.$post({ param: { id: invoice.id } })).status).toBe(200);
+
+    const response = await api.invoices[":id"].payment.$post({ param: { id: invoice.id } });
+    expect(response.status).toBe(409);
+  });
+
+  it("answers 404 when a payment is recorded for an invoice that does not exist", async () => {
+    const response = await api.invoices[":id"].payment.$post({
+      param: { id: "00000000-0000-0000-0000-000000000000" },
+    });
+    expect(response.status).toBe(404);
+  });
+
   it("lists only unpaid invoices as open", async () => {
     const paid = await createInvoice();
     const open = await createInvoice();
