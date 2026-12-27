@@ -25,13 +25,10 @@ The tests run against an in-memory PostgreSQL ([PGlite](https://pglite.dev)), so
 
 ## Running it locally
 
-Start a PostgreSQL 17 and apply the migrations:
+You need Docker. This starts PostgreSQL, applies the migrations and starts the API on http://localhost:3000:
 
 ```sh
-export DATABASE_URL=postgres://kontor:kontor@localhost:5432/kontor
-pnpm --filter @kontor/db migrate
-pnpm --filter @kontor/api dev    # http://localhost:3000
-pnpm --filter @kontor/web dev    # http://localhost:5173, proxies /api to the API
+docker compose up --build --detach
 ```
 
 The worker also needs the mail API:
