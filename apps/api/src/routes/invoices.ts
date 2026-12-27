@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   addDays,
+  csvLines,
   customers,
   type Database,
   findInvoice,
@@ -9,11 +10,15 @@ import {
   lineItems,
 } from "@kontor/db";
 import { renderInvoicePdf } from "@kontor/pdf";
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
 const paymentTermDays = 14;
+
+// German Excel reads a semicolon-separated CSV with comma decimals and a UTF-8 BOM.
+const euros = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const csvHeader = ["Nummer", "Kunde", "Rechnungsdatum", "Fällig am", "Betrag"];
 
 const invoiceInput = z.object({
   customerId: z.uuid(),
@@ -48,6 +53,35 @@ export function invoiceRoutes(db: Database) {
         .where(open ? isNull(invoices.paidAt) : undefined)
         .orderBy(open ? asc(invoices.dueOn) : desc(invoices.issuedAt));
       return c.json(rows);
+    })
+    .get("/open.csv", async (c) => {
+      const rows = await db
+        .select({
+          number: invoices.number,
+          customer: customers.name,
+          issuedOn: sql<string>`to_char(${invoices.issuedAt} at time zone 'Europe/Berlin', 'DD.MM.YYYY')`,
+          dueOn: sql<string>`to_char(${invoices.dueOn}, 'DD.MM.YYYY')`,
+          netCents: sql<number>`sum(${lineItems.quantity} * ${lineItems.unitPriceCents})`.mapWith(Number),
+          vatRatePercent: invoices.vatRatePercent,
+        })
+        .from(invoices)
+        .innerJoin(customers, eq(invoices.customerId, customers.id))
+        .innerJoin(lineItems, eq(lineItems.invoiceId, invoices.id))
+        .where(isNull(invoices.paidAt))
+        .groupBy(invoices.id, customers.name)
+        .orderBy(asc(invoices.dueOn), asc(invoices.number));
+      const lines = rows.map((row) => [
+        row.number,
+        row.customer,
+        row.issuedOn,
+        row.dueOn,
+        // Gross total: VAT rounded once on the net sum, as on the invoice PDF.
+        euros.format((row.netCents + Math.round((row.netCents * row.vatRatePercent) / 100)) / 100),
+      ]);
+      return c.body("﻿" + csvLines([csvHeader, ...lines]), 200, {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": `attachment; filename="offene-rechnungen-${leipzigDate(new Date())}.csv"`,
+      });
     })
     .post("/", zValidator("json", invoiceInput), async (c) => {
       const input = c.req.valid("json");
