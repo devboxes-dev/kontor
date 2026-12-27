@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: kontor
       POSTGRES_DB: kontor
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U kontor"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U kontor -d kontor"]
       interval: 2s
       retries: 30
   migrate:
