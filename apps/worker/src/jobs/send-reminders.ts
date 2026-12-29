@@ -1,6 +1,6 @@
 import { addDays, type Database, findInvoice, invoices, leipzigDate, reminders } from "@kontor/db";
 import { labels, renderInvoicePdf } from "@kontor/pdf";
-import { and, count, eq, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, lt, sum } from "drizzle-orm";
 import type { MailSender } from "../mail.ts";
 
 const reminderLevels = [
@@ -27,7 +27,12 @@ export async function sendReminders(db: Database, mail: MailSender, now = new Da
 
     const invoice = (await findInvoice(db, id))!;
     const title = labels.reminder[next.level];
-    const pdf = await renderInvoicePdf({ ...invoice, reminder: { level: next.level, lateFeeCents: next.lateFeeCents } });
+    const [charged] = await db
+      .select({ fees: sum(reminders.lateFeeCents) })
+      .from(reminders)
+      .where(eq(reminders.invoiceId, id));
+    const lateFeeCents = Number(charged?.fees ?? 0) + next.lateFeeCents;
+    const pdf = await renderInvoicePdf({ ...invoice, reminder: { level: next.level, lateFeeCents } });
     await mail.send({
       to: invoice.customer.email,
       subject: `${title} zu Rechnung ${invoice.number}`,
