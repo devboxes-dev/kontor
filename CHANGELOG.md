@@ -4,6 +4,7 @@ Changes that customers or support notice. Versions follow [semantic versioning](
 
 ## Unreleased
 
+- Fixed: the third reminder's PDF charged only its own 5,00 € late fee. Reminder PDFs now charge the late fees so far, 10,00 € after all three reminders.
 - The open invoices in the back office are sorted by due date, oldest first.
 - The customer form checks postal codes by country: five digits in Germany, four in Austria.
 
