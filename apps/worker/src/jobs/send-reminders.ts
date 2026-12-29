@@ -27,7 +27,13 @@ export async function sendReminders(db: Database, mail: MailSender, now = new Da
 
     const invoice = (await findInvoice(db, id))!;
     const title = labels.reminder[next.level];
-    const pdf = await renderInvoicePdf({ ...invoice, reminder: { level: next.level, lateFeeCents: next.lateFeeCents } });
+    // The reminder's PDF asks for the late fees of all reminders so far, not only its own.
+    const recorded = await db
+      .select({ lateFeeCents: reminders.lateFeeCents })
+      .from(reminders)
+      .where(eq(reminders.invoiceId, id));
+    const lateFeeCents = recorded.reduce((total: number, row) => total + row.lateFeeCents, next.lateFeeCents);
+    const pdf = await renderInvoicePdf({ ...invoice, reminder: { level: next.level, lateFeeCents } });
     await mail.send({
       to: invoice.customer.email,
       subject: `${title} zu Rechnung ${invoice.number}`,
