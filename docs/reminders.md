@@ -12,6 +12,8 @@ The reminder job runs every day at 06:00 Leipzig time. For each overdue invoice 
 | 2 | 14 days after the due date | Mahnung | 5,00 € |
 | 3 | 21 days after the due date | Letzte Mahnung | 5,00 € |
 
+Each reminder's PDF charges the late fees so far: a customer who ignores all three reminders owes 10,00 € in late fees in the end.
+
 Since 1.5.0 the job sends nothing on Saturdays and Sundays. A reminder that falls on a weekend goes out the following Monday. Customers told support that reminders on a weekend felt pushy, and many pay on Friday by bank transfer, which only arrives on Monday. Public holidays are not taken into account.
 
 ## What the customer gets
