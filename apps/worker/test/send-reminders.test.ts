@@ -1,13 +1,20 @@
 import { type Database, reminders } from "@kontor/db";
 import { createTestDatabase } from "@kontor/db/testing";
-import { beforeEach, describe, expect, it } from "vitest";
+import { renderInvoicePdf } from "@kontor/pdf";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sendReminders } from "../src/jobs/send-reminders.ts";
 import { createInvoice, fakeMail } from "./helpers.ts";
+
+vi.mock("@kontor/pdf", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@kontor/pdf")>();
+  return { ...actual, renderInvoicePdf: vi.fn(actual.renderInvoicePdf) };
+});
 
 let db: Database;
 
 beforeEach(async () => {
   db = await createTestDatabase();
+  vi.mocked(renderInvoicePdf).mockClear();
 });
 
 // 06:00 in Leipzig on the given day, when the reminder job runs.
@@ -23,6 +30,18 @@ describe("sendReminders", () => {
 
     await sendReminders(db, mail.sender, morningOf("2026-04-22"));
     expect(mail.delivered.map((sent) => sent.subject)).toEqual([`Zahlungserinnerung zu Rechnung ${invoice.number}`]);
+  });
+
+  it("charges the late fees so far on each reminder", async () => {
+    await createInvoice(db, { dueOn: "2026-04-15" });
+    const mail = fakeMail();
+
+    for (const day of ["2026-04-22", "2026-04-29", "2026-05-06"]) {
+      await sendReminders(db, mail.sender, morningOf(day));
+    }
+
+    const fees = vi.mocked(renderInvoicePdf).mock.calls.map(([document]) => document.reminder?.lateFeeCents);
+    expect(fees).toEqual([0, 500, 1000]);
   });
 
   it("sends the next reminder every seven days, with the late fee from the second on", async () => {
