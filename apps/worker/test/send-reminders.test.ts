@@ -1,8 +1,15 @@
 import { type Database, reminders } from "@kontor/db";
 import { createTestDatabase } from "@kontor/db/testing";
-import { beforeEach, describe, expect, it } from "vitest";
+import { renderInvoicePdf } from "@kontor/pdf";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sendReminders } from "../src/jobs/send-reminders.ts";
 import { createInvoice, fakeMail } from "./helpers.ts";
+
+// Keep the real PDF render, but record what each reminder is charged.
+vi.mock("@kontor/pdf", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@kontor/pdf")>();
+  return { ...actual, renderInvoicePdf: vi.fn(actual.renderInvoicePdf) };
+});
 
 let db: Database;
 
@@ -39,6 +46,19 @@ describe("sendReminders", () => {
       { level: 2, lateFeeCents: 500, sentOn: "2026-04-29" },
       { level: 3, lateFeeCents: 500, sentOn: "2026-05-06" },
     ]);
+  });
+
+  it("charges the late fees so far on each reminder's PDF", async () => {
+    await createInvoice(db, { dueOn: "2026-04-15" });
+    const mail = fakeMail();
+    vi.mocked(renderInvoicePdf).mockClear();
+
+    for (const day of ["2026-04-22", "2026-04-29", "2026-05-06"]) {
+      await sendReminders(db, mail.sender, morningOf(day));
+    }
+
+    const fees = vi.mocked(renderInvoicePdf).mock.calls.map(([document]) => document.reminder?.lateFeeCents);
+    expect(fees).toEqual([0, 500, 1000]);
   });
 
   it("does not remind paid or unsent invoices", async () => {

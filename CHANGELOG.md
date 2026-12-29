@@ -4,6 +4,7 @@ Changes that customers or support notice. Versions follow [semantic versioning](
 
 ## Unreleased
 
+- Fixed: each reminder now charges the late fees so far, so the Letzte Mahnung's total includes 10,00 €. Before, it asked for only its own 5,00 €.
 - The open invoices in the back office are sorted by due date, oldest first.
 - The customer form checks postal codes by country: five digits in Germany, four in Austria.
 
