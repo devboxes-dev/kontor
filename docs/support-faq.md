@@ -6,7 +6,7 @@ Answers to the questions support gets most often about invoices and reminders. W
 
 **When does the first reminder come?** Seven days after the due date, at about 6 in the morning. See [reminders.md](reminders.md) for all levels.
 
-**Why was there a late fee?** The second and third reminder add 5,00 €. The first reminder is free.
+**Why was there a late fee?** The second reminder adds 5,00 € and the third adds another 5,00 €, so a customer who ignores all three owes 10,00 €. The first reminder is free.
 
 **Can a customer get invoices in English?** Yes, set the language in the customer form to English.
 
