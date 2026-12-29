@@ -1,8 +1,14 @@
 import { type Database, reminders } from "@kontor/db";
 import { createTestDatabase } from "@kontor/db/testing";
-import { beforeEach, describe, expect, it } from "vitest";
+import { renderInvoicePdf } from "@kontor/pdf";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sendReminders } from "../src/jobs/send-reminders.ts";
 import { createInvoice, fakeMail } from "./helpers.ts";
+
+vi.mock("@kontor/pdf", async (importActual) => {
+  const actual = await importActual<typeof import("@kontor/pdf")>();
+  return { ...actual, renderInvoicePdf: vi.fn(actual.renderInvoicePdf) };
+});
 
 let db: Database;
 
@@ -38,6 +44,19 @@ describe("sendReminders", () => {
       { level: 1, lateFeeCents: 0, sentOn: "2026-04-22" },
       { level: 2, lateFeeCents: 500, sentOn: "2026-04-29" },
       { level: 3, lateFeeCents: 500, sentOn: "2026-05-06" },
+    ]);
+  });
+
+  it("charges the late fees of all reminders, so the third asks for 10,00 €", async () => {
+    await createInvoice(db, { dueOn: "2026-04-15" });
+    const mail = fakeMail();
+
+    for (const day of ["2026-04-22", "2026-04-29", "2026-05-06"]) {
+      await sendReminders(db, mail.sender, morningOf(day));
+    }
+
+    expect(vi.mocked(renderInvoicePdf).mock.calls.map(([invoice]) => invoice.reminder?.lateFeeCents)).toEqual([
+      0, 500, 1000,
     ]);
   });
 
