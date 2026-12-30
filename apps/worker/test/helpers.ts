@@ -1,4 +1,4 @@
-import { customers, type Database, invoices, lineItems } from "@kontor/db";
+import { customers, type Database, invoices, lineItems, reminders } from "@kontor/db";
 import type { Mail, MailSender } from "../src/mail.ts";
 
 // Behaves like the mail API: a repeated idempotency key delivers nothing.
@@ -15,7 +15,17 @@ export function fakeMail() {
 
 export async function createInvoice(
   db: Database,
-  { dueOn = "2026-04-15", sent = true, paid = false }: { dueOn?: string; sent?: boolean; paid?: boolean } = {},
+  {
+    dueOn = "2026-04-15",
+    sent = true,
+    paid = false,
+    reminded = [] as { level: number; lateFeeCents: number; sentOn: string }[],
+  }: {
+    dueOn?: string;
+    sent?: boolean;
+    paid?: boolean;
+    reminded?: { level: number; lateFeeCents: number; sentOn: string }[];
+  } = {},
 ) {
   const [customer] = await db
     .insert(customers)
@@ -45,5 +55,8 @@ export async function createInvoice(
     quantity: 1,
     unitPriceCents: 2900,
   });
+  if (reminded.length > 0) {
+    await db.insert(reminders).values(reminded.map((reminder) => ({ ...reminder, invoiceId: invoice!.id })));
+  }
   return invoice!;
 }

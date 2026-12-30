@@ -16,7 +16,7 @@ Since 1.5.0 the job sends nothing on Saturdays and Sundays. A reminder that fall
 
 ## What the customer gets
 
-An email to the customer's address with the reminder as a PDF attachment. The subject names the reminder and the invoice number, for example "Mahnung zu Rechnung 2026-00412". The PDF lists the invoice lines and, from level 2, the late fee.
+An email to the customer's address with the reminder as a PDF attachment. The subject names the reminder and the invoice number, for example "Mahnung zu Rechnung 2026-00412". The PDF lists the invoice lines and, from level 2, the late fees charged so far. The fees add up: a customer who ignores all three reminders owes 10,00 € in late fees.
 
 ## Failures
 

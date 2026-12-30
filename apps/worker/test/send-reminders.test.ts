@@ -1,5 +1,6 @@
 import { type Database, reminders } from "@kontor/db";
 import { createTestDatabase } from "@kontor/db/testing";
+import { pdfText } from "@kontor/pdf/test-helpers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sendReminders } from "../src/jobs/send-reminders.ts";
 import { createInvoice, fakeMail } from "./helpers.ts";
@@ -39,6 +40,23 @@ describe("sendReminders", () => {
       { level: 2, lateFeeCents: 500, sentOn: "2026-04-29" },
       { level: 3, lateFeeCents: 500, sentOn: "2026-05-06" },
     ]);
+  });
+
+  it("charges the fees of earlier reminders again on the next reminder's PDF", async () => {
+    await createInvoice(db, {
+      dueOn: "2026-04-15",
+      reminded: [
+        { level: 1, lateFeeCents: 0, sentOn: "2026-04-22" },
+        { level: 2, lateFeeCents: 500, sentOn: "2026-04-29" },
+      ],
+    });
+    const mail = fakeMail();
+
+    await sendReminders(db, mail.sender, morningOf("2026-05-06"));
+
+    // After all three reminders the customer owes the 5,00 € of the Mahnung
+    // plus the 5,00 € of the Letzte Mahnung: 10,00 € in late fees in total.
+    expect(await pdfText(mail.delivered[0]!.attachments![0]!.content)).toContain("Mahngebühr 10,00 €");
   });
 
   it("does not remind paid or unsent invoices", async () => {
