@@ -4,6 +4,7 @@ Changes that customers or support notice. Versions follow [semantic versioning](
 
 ## Unreleased
 
+- The reminder docs and the support FAQ now spell out that ignoring all three reminders costs 10,00 € in late fees, not 5,00 €.
 - The open invoices in the back office are sorted by due date, oldest first.
 - The customer form checks postal codes by country: five digits in Germany, four in Austria.
 
